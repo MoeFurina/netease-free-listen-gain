@@ -23,8 +23,10 @@ const rightsText = computed(() => {
 const levelPercent = computed(() => {
   const lv = level.value
   if (!lv) return 0
-  if (typeof lv.progress === 'number') return lv.progress
-  return 0
+  const p = Number(lv.progress)
+  if (!Number.isFinite(p) || p <= 0) return 0
+  // 接口 progress 为 0~1 小数, n-progress 需要 0~100, 兼容两种值域
+  return p <= 1 ? Math.round(p * 100) : Math.round(p)
 })
 
 interface LevelText {
@@ -36,9 +38,12 @@ const levelItems = computed<LevelText[]>(() => {
   const lv = level.value
   if (!lv) return []
   return [
-    { label: '当前等级', value: String(lv.currentLevel ?? '-') },
+    { label: '当前等级', value: String(lv.level ?? lv.currentLevel ?? '-') },
     { label: '听歌次数', value: `${lv.nowPlayCount ?? 0} / ${lv.nextPlayCount ?? 0}` },
-    { label: '登录天数', value: `${lv.currentLoginCount ?? 0} / ${lv.nextLoginCount ?? 0}` },
+    {
+      label: '登录天数',
+      value: `${lv.nowLoginCount ?? lv.currentLoginCount ?? 0} / ${lv.nextLoginCount ?? 0}`,
+    },
   ]
 })
 </script>
@@ -47,7 +52,10 @@ const levelItems = computed<LevelText[]>(() => {
   <n-card size="small" title="账号信息" :bordered="true">
     <template v-if="isLoggedIn">
       <div v-if="profile" class="user-head">
-        <n-avatar round :size="56" :src="profile.avatarUrl || undefined">
+        <n-avatar v-if="profile.avatarUrl" round :size="56" :src="profile.avatarUrl">
+          <template #fallback>{{ profile.nickname?.slice(0, 1) ?? '?' }}</template>
+        </n-avatar>
+        <n-avatar v-else round :size="56">
           {{ profile.nickname?.slice(0, 1) ?? '?' }}
         </n-avatar>
         <div class="user-meta">
@@ -120,7 +128,7 @@ const levelItems = computed<LevelText[]>(() => {
 }
 .level-label {
   font-size: 12px;
-  color: var(--text-color-3, #999);
+  color: var(--app-text-secondary, #999);
   margin-bottom: 4px;
 }
 .rights-pre {

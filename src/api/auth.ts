@@ -45,7 +45,9 @@ export async function fetchUserLevel(): Promise<LevelData> {
 /** 获取账号信息(含 profile) */
 export async function fetchUserAccount(): Promise<Profile> {
   const res = await apiGet<Record<string, unknown>>('/user/account')
-  const data = assertSuccess<Record<string, unknown>>(res, '获取账号信息')
+  assertSuccess(res, '获取账号信息')
+  // 兼容两种结构: { profile, account, ... } 或 { data: { profile, ... } }
+  const data = (res.data ?? res) as Record<string, unknown>
   return (data.profile as Profile) ?? {}
 }
 

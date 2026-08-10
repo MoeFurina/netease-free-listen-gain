@@ -1,0 +1,4 @@
+# pnpm 11 的配置统一放这里 (package.json 中的 pnpm 字段已弃用)
+# 允许 esbuild 运行安装后构建脚本 (Vite 依赖, 否则 dev 启动会失败)
+allowBuilds:
+  esbuild: true

@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useMessage } from 'naive-ui'
 import { useUser } from '@/composables/useUser'
-import { API_BASE_URL } from '@/api/request'
+import { useTheme } from '@/composables/useTheme'
 import LoginModal from '@/components/LoginModal.vue'
 import UserCard from '@/components/UserCard.vue'
 import YunbeiPanel from '@/components/YunbeiPanel.vue'
@@ -11,9 +11,10 @@ import AdRightsPanel from '@/components/AdRightsPanel.vue'
 
 const message = useMessage()
 const { state, isLoggedIn, clearCookie, refreshAll } = useUser()
+const { isDark, toggleTheme } = useTheme()
 
 const showLogin = ref(false)
-const activeTab = ref('yunbei')
+const activeTab = ref('ad')
 
 onMounted(() => {
   if (isLoggedIn.value) void refreshAll()
@@ -35,15 +36,29 @@ function handleLogout(): void {
     <n-layout-header bordered class="app-header">
       <n-space justify="space-between" align="center" :wrap="false">
         <n-space align="center" :size="8" :wrap="false">
-          <span class="logo">🎧</span>
+          <svg
+            class="logo"
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
           <span class="title">网易云刷时长工具</span>
-          <n-tag size="small" type="info" round :bordered="false">
-            {{ API_BASE_URL }}
-          </n-tag>
         </n-space>
         <n-space align="center" :size="10" :wrap="false">
+          <n-button text :type="isDark ? 'primary' : 'default'" @click="toggleTheme">
+            {{ isDark ? '浅色模式' : '深色模式' }}
+          </n-button>
           <template v-if="isLoggedIn">
-            <n-avatar round :size="26" :src="state.profile?.avatarUrl || undefined">
+            <n-avatar v-if="state.profile?.avatarUrl" round :size="26" :src="state.profile.avatarUrl">
+              <template #fallback>{{ state.profile?.nickname?.slice(0, 1) ?? '?' }}</template>
+            </n-avatar>
+            <n-avatar v-else round :size="26">
               {{ state.profile?.nickname?.slice(0, 1) ?? '?' }}
             </n-avatar>
             <span class="nickname">{{ state.profile?.nickname ?? '已登录' }}</span>
@@ -60,14 +75,14 @@ function handleLogout(): void {
       <n-grid cols="1 l:5" item-responsive :x-gap="16" :y-gap="16" responsive="screen">
         <n-grid-item span="4">
           <n-tabs v-model:value="activeTab" type="line" animated class="main-tabs">
+            <n-tab-pane name="ad" tab="免费听时长">
+              <AdRightsPanel />
+            </n-tab-pane>
             <n-tab-pane name="yunbei" tab="云贝刷取">
               <YunbeiPanel />
             </n-tab-pane>
             <n-tab-pane name="scrobble" tab="听歌打卡">
               <ScrobblePanel />
-            </n-tab-pane>
-            <n-tab-pane name="ad" tab="免费听时长">
-              <AdRightsPanel />
             </n-tab-pane>
           </n-tabs>
         </n-grid-item>
@@ -82,14 +97,6 @@ function handleLogout(): void {
       </n-grid>
     </n-layout-content>
 
-    <n-layout-footer bordered class="app-footer">
-      <n-text depth="3" style="font-size: 12px">
-        基于 NeteaseCloudMusicApiEnhanced · 后端地址由环境变量
-        <n-text code>VITE_API_BASE_URL</n-text>
-        配置
-      </n-text>
-    </n-layout-footer>
-
     <LoginModal v-model:show="showLogin" @success="handleLoginSuccess" />
   </n-layout>
 </template>
@@ -102,7 +109,8 @@ function handleLogout(): void {
   padding: 0 24px;
 }
 .logo {
-  font-size: 20px;
+  display: block;
+  color: var(--app-text);
 }
 .title {
   font-size: 16px;

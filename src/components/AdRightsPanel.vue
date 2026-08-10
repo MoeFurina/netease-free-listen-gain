@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useMessage, useDialog } from 'naive-ui'
 import { useTaskRunner } from '@/composables/useTaskRunner'
 import { useUser } from '@/composables/useUser'
 import { fetchAdRights, gainAdRight } from '@/api/ad'
 import type { AdRightInfo } from '@/types'
+import { formatRemaining } from '@/utils/format'
 import TaskRunnerView from '@/components/TaskRunnerView.vue'
 
 const message = useMessage()
@@ -14,6 +15,45 @@ const runner = useTaskRunner()
 
 const rights = ref<AdRightInfo | null>(null)
 const loadingRights = ref(false)
+
+/* ------------------------- 免费听时长倒计时 ------------------------- */
+const remainingMs = ref(0)
+let baseMs = 0
+let baseAt = 0
+let ticker: ReturnType<typeof setInterval> | null = null
+
+/** 从接口返回值同步剩余时长(毫秒) */
+function syncRemaining(): void {
+  const raw = rights.value?.rightsRemainingTime
+  const num = Number(raw)
+  if (Number.isFinite(num) && num > 0) {
+    baseMs = Math.floor(num)
+    baseAt = Date.now()
+  } else {
+    baseMs = 0
+  }
+  tick()
+}
+
+/** 按 Date.now() 差值计算剩余, 避免 setInterval 漂移 */
+function tick(): void {
+  remainingMs.value = baseMs > 0 ? Math.max(0, baseMs - (Date.now() - baseAt)) : 0
+}
+
+function stopTicker(): void {
+  if (ticker !== null) {
+    clearInterval(ticker)
+    ticker = null
+  }
+}
+
+onMounted(() => {
+  stopTicker()
+  ticker = setInterval(tick, 1000)
+  tick()
+})
+onUnmounted(stopTicker)
+/* ------------------------------------------------------------------ */
 
 const methodOptions = [
   { label: '1 曝光', value: 1 },
@@ -35,6 +75,7 @@ async function refreshRights(): Promise<void> {
   loadingRights.value = true
   try {
     rights.value = await fetchAdRights()
+    syncRemaining()
   } catch (err) {
     message.error((err as Error).message)
   } finally {
@@ -53,6 +94,16 @@ const rightsText = computed(() => {
   }
   return rows.join('\n')
 })
+
+/** 计时器标题, 取接口 title, 兜底文案 */
+const rightsTitle = computed(() =>
+  typeof rights.value?.title === 'string' ? rights.value.title : '免费听时长剩余',
+)
+
+/** 领取按钮文案, 如 "领30分钟" */
+const actionTitle = computed(() =>
+  typeof rights.value?.actionTitle === 'string' ? rights.value.actionTitle : '',
+)
 
 function startRun(): void {
   if (!isLoggedIn.value) {
@@ -100,6 +151,15 @@ function doRun(): void {
   <n-space vertical :size="12">
     <n-card size="small" title="免费听剩余时长" :bordered="true">
       <n-space vertical :size="10">
+        <div v-if="rights" class="timer-box">
+          <div class="timer-title">{{ rightsTitle }}</div>
+          <div class="timer-value">{{ formatRemaining(remainingMs) }}</div>
+          <div class="timer-meta">
+            <n-tag v-if="actionTitle" size="small" type="info" round :bordered="false">
+              {{ actionTitle }}
+            </n-tag>
+          </div>
+        </div>
         <n-alert v-if="rightsText" type="success" :bordered="false">
           <pre class="rights-pre">{{ rightsText }}</pre>
         </n-alert>
@@ -145,6 +205,32 @@ function doRun(): void {
 </template>
 
 <style scoped>
+.timer-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 12px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #36ad6a, #18a058);
+  color: #fff;
+}
+.timer-title {
+  font-size: 13px;
+  opacity: 0.92;
+}
+.timer-value {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.timer-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 .rights-pre {
   margin: 0;
   font-size: 13px;

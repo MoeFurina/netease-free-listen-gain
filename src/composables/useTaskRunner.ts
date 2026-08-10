@@ -48,8 +48,12 @@ export function useTaskRunner<T = boolean>() {
 
   let stopFlag = false
 
+  /** 每秒跳动的心跳, 驱动 elapsed 重新计算 */
+  const nowTick = ref(Date.now())
+  let ticker: ReturnType<typeof setInterval> | null = null
+
   const elapsed = computed(() =>
-    running.value ? Date.now() - startedAt.value : 0,
+    running.value ? nowTick.value - startedAt.value : 0,
   )
 
   const progress = computed(() =>
@@ -61,12 +65,29 @@ export function useTaskRunner<T = boolean>() {
     if (logs.value.length > 500) logs.value.splice(0, logs.value.length - 500)
   }
 
+  /** 启动每秒心跳, 让 "已用" 计时器走动 */
+  function startTicker(): void {
+    stopTicker()
+    nowTick.value = Date.now()
+    ticker = setInterval(() => {
+      nowTick.value = Date.now()
+    }, 1000)
+  }
+
+  function stopTicker(): void {
+    if (ticker !== null) {
+      clearInterval(ticker)
+      ticker = null
+    }
+  }
+
   function clearLogs(): void {
     logs.value = []
   }
 
   function reset(): void {
     stopFlag = true
+    stopTicker()
     current.value = 0
     total.value = 0
     successCount.value = 0
@@ -103,6 +124,7 @@ export function useTaskRunner<T = boolean>() {
     successCount.value = 0
     failCount.value = 0
     startedAt.value = Date.now()
+    startTicker()
     const interval = config.interval ?? 1000
 
     try {
@@ -128,6 +150,7 @@ export function useTaskRunner<T = boolean>() {
     } finally {
       running.value = false
       stopFlag = true
+      stopTicker()
       config.onFinish?.({ success: successCount.value, failed: failCount.value })
     }
   }

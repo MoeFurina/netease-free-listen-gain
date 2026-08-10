@@ -17,14 +17,14 @@
 ## 快速开始
 
 ```bash
-# 1. 安装依赖
-npm install
+# 1. 安装依赖 (包管理器: pnpm)
+pnpm install
 
 # 2. 配置后端 API 地址 (复制 .env.example 为 .env 并修改)
 #    VITE_API_BASE_URL=http://localhost:3000
 
 # 3. 启动开发服务器
-npm run dev
+pnpm run dev
 ```
 
 ## 环境变量
@@ -36,7 +36,7 @@ npm run dev
 ## 构建
 
 ```bash
-npm run build
+pnpm run build
 ```
 
 构建产物输出到 `dist/`。

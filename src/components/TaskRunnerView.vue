@@ -56,7 +56,12 @@ const logText = computed(() =>
 </template>
 
 <style scoped>
-.runner-card {
-  background: var(--n-card-color, #fafafa);
+/* 卡片背景交给 naive-ui 主题管理, 浅色/深色自动适配 */
+/* 任务日志: 统一深色终端底色, 深色模式下更深, 文字始终浅色 */
+.runner-card :deep(.n-log) {
+  background-color: var(--log-bg, #101014);
+  color: var(--log-text, rgba(255, 255, 255, 0.85));
+  border-radius: 4px;
+  padding: 6px 10px;
 }
 </style>

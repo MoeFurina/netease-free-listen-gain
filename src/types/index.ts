@@ -38,12 +38,18 @@ export interface QrCreateData {
 }
 
 export interface LevelData {
-  currentLevel?: number
+  /** 当前等级 (接口字段为 level) */
+  level?: number
+  /** 等级进度 0~1 (接口返回 progress) */
   progress?: number
   nowPlayCount?: number
   nextPlayCount?: number
-  currentLoginCount?: number
+  /** 当前登录天数 (接口字段为 nowLoginCount) */
+  nowLoginCount?: number
   nextLoginCount?: number
+  /** 兼容旧字段名 */
+  currentLevel?: number
+  currentLoginCount?: number
   [key: string]: unknown
 }
 

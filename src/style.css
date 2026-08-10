@@ -1,3 +1,22 @@
+:root {
+  --app-bg: #f5f6f8;
+  --app-text: #333;
+  /* 次要文字 / 边框 (自定义样式 fallback, 随主题切换) */
+  --app-text-secondary: #999;
+  --app-border-color: #e5e5e5;
+  /* 任务日志终端底色 (两种模式下统一深色终端风) */
+  --log-bg: #101014;
+  --log-text: rgba(255, 255, 255, 0.85);
+}
+
+html.dark {
+  --app-bg: #101014;
+  --app-text: rgba(255, 255, 255, 0.82);
+  --app-text-secondary: rgba(255, 255, 255, 0.45);
+  --app-border-color: rgba(255, 255, 255, 0.15);
+  --log-bg: #000;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -14,8 +33,11 @@ body {
   font-family:
     'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', Arial, sans-serif;
-  background-color: #f5f6f8;
-  color: #333;
+  background-color: var(--app-bg);
+  color: var(--app-text);
+  transition:
+    background-color 0.3s,
+    color 0.3s;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

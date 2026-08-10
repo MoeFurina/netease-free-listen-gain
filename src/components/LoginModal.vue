@@ -160,7 +160,7 @@ const qrStatusText: Record<QrLoginStatus, string> = {
   height: 240px;
   object-fit: contain;
   border-radius: 8px;
-  border: 1px solid var(--border-color, #e5e5e5);
+  border: 1px solid var(--app-border-color, #e5e5e5);
 }
 .qr-msg {
   padding: 32px 0;
