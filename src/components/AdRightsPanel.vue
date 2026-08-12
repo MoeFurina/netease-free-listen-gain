@@ -66,6 +66,7 @@ const methodOptions = [
 const method = ref(2)
 const targetTimes = ref(5)
 const intervalMs = ref(1200)
+const concurrency = ref(1)
 
 async function refreshRights(): Promise<void> {
   if (!isLoggedIn.value) {
@@ -128,6 +129,7 @@ function doRun(): void {
   runner.start({
     total: targetTimes.value,
     interval: intervalMs.value,
+    concurrency: concurrency.value,
     run: async (i) => {
       await gainAdRight(undefined, m)
       runner.addLog('success', `第 ${i} 次领取成功 (方式 ${m})`)
@@ -177,7 +179,7 @@ function doRun(): void {
         <n-form-item label="领取方式">
           <n-select v-model:value="method" :options="methodOptions" />
         </n-form-item>
-        <n-grid :cols="2" :x-gap="12" responsive="screen">
+        <n-grid :cols="3" :x-gap="12" responsive="screen">
           <n-grid-item>
             <n-form-item label="领取次数">
               <n-input-number v-model:value="targetTimes" :min="1" :max="100" style="width: 100%" />
@@ -188,9 +190,14 @@ function doRun(): void {
               <n-input-number v-model:value="intervalMs" :min="300" :step="200" style="width: 100%" />
             </n-form-item>
           </n-grid-item>
+          <n-grid-item>
+            <n-form-item label="并发数">
+              <n-input-number v-model:value="concurrency" :min="1" :max="10" style="width: 100%" />
+            </n-form-item>
+          </n-grid-item>
         </n-grid>
         <n-alert type="warning" :bordered="false" title="注意">
-          通过接口领取广告权益有风险, 请自行承担后果。建议间隔不要太短。
+          通过接口领取广告权益有风险, 请自行承担后果。并发建议不超过 3。
         </n-alert>
         <n-space>
           <n-button type="primary" :disabled="runner.running.value" @click="startRun">

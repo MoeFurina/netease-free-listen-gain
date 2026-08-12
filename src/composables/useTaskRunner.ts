@@ -21,8 +21,10 @@ export interface TaskRunner {
 export interface TaskConfig<T = boolean> {
   /** 目标执行次数 */
   total: number
-  /** 单次间隔(毫秒) */
+  /** 批间间隔(毫秒) */
   interval?: number
+  /** 并发数(每批同时执行的任务数), 默认 1 即串行 */
+  concurrency?: number
   /** 执行单个任务, 返回表示成功与否; 抛异常视为失败 */
   run: (index: number) => Promise<T>
   /** 每次任务后回调, 返回 true 则提前终止(视为完成) */
@@ -126,26 +128,42 @@ export function useTaskRunner<T = boolean>() {
     startedAt.value = Date.now()
     startTicker()
     const interval = config.interval ?? 1000
+    const concurrency = Math.max(1, Math.floor(config.concurrency ?? 1))
+
+    /** 执行单个任务并记录结果, 返回是否触发停止 */
+    const executeOne = async (index: number): Promise<boolean> => {
+      try {
+        const result = await config.run(index)
+        successCount.value++
+        if (config.shouldStop?.(result, index)) {
+          addLog('info', `第 ${index} 次触发停止条件, 提前结束`)
+          return true
+        }
+        return false
+      } catch (err) {
+        failCount.value++
+        const message = (err as Error).message || String(err)
+        addLog('error', `第 ${index} 次执行失败: ${message}`)
+        config.onError?.(index, err as Error)
+        return false
+      }
+    }
 
     try {
-      for (let i = 1; i <= config.total; i++) {
-        if (stopFlag) break
-        current.value = i
-        try {
-          const result = await config.run(i)
-          successCount.value++
-          if (config.shouldStop?.(result, i)) {
-            addLog('info', `第 ${i} 次触发停止条件, 提前结束`)
-            break
-          }
-        } catch (err) {
-          failCount.value++
-          const message = (err as Error).message || String(err)
-          addLog('error', `第 ${i} 次执行失败: ${message}`)
-          config.onError?.(i, err as Error)
+      let done = 0
+      while (done < config.total && !stopFlag) {
+        const batchSize = Math.min(concurrency, config.total - done)
+        const batch: Promise<boolean>[] = []
+        for (let j = 0; j < batchSize; j++) {
+          const index = done + j + 1
+          batch.push(executeOne(index))
         }
-        if (stopFlag || i >= config.total) break
-        await interruptibleSleep(interval)
+        const results = await Promise.all(batch)
+        done += batchSize
+        current.value = done
+        // 本批任一任务要求停止, 则整批结束后终止
+        if (results.includes(true)) break
+        if (done < config.total && !stopFlag) await interruptibleSleep(interval)
       }
     } finally {
       running.value = false

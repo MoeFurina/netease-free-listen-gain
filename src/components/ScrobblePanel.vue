@@ -27,6 +27,7 @@ const timeRatio = ref(80)
 const fixedSeconds = ref(0)
 const repeatTimes = ref(1)
 const intervalMs = ref(800)
+const concurrency = ref(1)
 
 const columns: DataTableColumns<Song> = [
   { type: 'selection', multiple: true },
@@ -113,6 +114,7 @@ function startRun(): void {
   runner.start({
     total: selected.length * repeats,
     interval: intervalMs.value,
+    concurrency: concurrency.value,
     run: async (i) => {
       const song = selected[(i - 1) % selected.length]
       const time = calcTime(song)
@@ -216,9 +218,14 @@ function startRun(): void {
               <n-input-number v-model:value="intervalMs" :min="200" :step="200" style="width: 100%" />
             </n-form-item>
           </n-grid-item>
+          <n-grid-item>
+            <n-form-item label="并发数">
+              <n-input-number v-model:value="concurrency" :min="1" :max="10" style="width: 100%" />
+            </n-form-item>
+          </n-grid-item>
         </n-grid>
         <n-alert type="warning" :bordered="false" title="注意">
-          打卡使用 {{ timeRatio }}% 时长比例, 稀疏间隔不要太短, 刷太快容易被风控哦。
+          打卡使用 {{ timeRatio }}% 时长比例, 并发数建议不超过 3, 刷太快容易被风控哦。
         </n-alert>
         <n-space>
           <n-button type="primary" :disabled="runner.running.value" @click="startRun">

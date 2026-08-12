@@ -20,6 +20,7 @@ const songLimit = 10
 const yunbeiAmount = ref(150)
 const intervalMs = ref(1000)
 const targetTimes = ref(10)
+const concurrency = ref(1)
 
 const doneToday = computed(() => status.value?.times ?? 0)
 const singleAmount = computed(() => status.value?.singleAmount ?? 150)
@@ -70,6 +71,7 @@ function startRun(): void {
   runner.start({
     total: times,
     interval: intervalMs.value,
+    concurrency: concurrency.value,
     run: async (i) => {
       await finishYunbeiTask(amount)
       runner.addLog('success', `第 ${i} 次领取成功 +${amount || singleAmount.value} 云贝`)
@@ -156,7 +158,7 @@ onMounted(() => {
 
     <n-card size="small" title="刷取设置" :bordered="true">
       <n-space vertical :size="10">
-        <n-grid :cols="3" :x-gap="12" responsive="screen">
+        <n-grid :cols="4" :x-gap="12" responsive="screen">
           <n-grid-item>
             <n-form-item label="每次云贝数" :show-feedback="false">
               <n-input-number v-model:value="yunbeiAmount" :min="1" :max="10000" style="width: 100%" />
@@ -172,9 +174,14 @@ onMounted(() => {
               <n-input-number v-model:value="intervalMs" :min="200" :step="200" style="width: 100%" />
             </n-form-item>
           </n-grid-item>
+          <n-grid-item>
+            <n-form-item label="并发数" :show-feedback="false">
+              <n-input-number v-model:value="concurrency" :min="1" :max="10" style="width: 100%" />
+            </n-form-item>
+          </n-grid-item>
         </n-grid>
         <n-alert type="warning" :bordered="false" title="注意">
-          单日上限 10 次, 建议间隔不小于 1 秒, 避免风控。刷取失败时出现的任何问题自负哦。
+          单日上限 10 次, 建议间隔不小于 1 秒, 并发过高容易触发风控。刷取失败时出现的任何问题自负哦。
         </n-alert>
         <n-space>
           <n-button type="primary" :disabled="runner.running.value" @click="startRun">
