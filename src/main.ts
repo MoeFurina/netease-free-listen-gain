@@ -1,5 +1,6 @@
 import { createApp } from 'vue'
 import naive from 'naive-ui'
+import { inject } from '@vercel/analytics'
 import App from './App.vue'
 import { initThemeEarly } from '@/composables/useTheme'
 import './style.css'
@@ -10,3 +11,6 @@ initThemeEarly()
 const app = createApp(App)
 app.use(naive)
 app.mount('#app')
+
+// 初始化 Vercel Web Analytics
+inject()
